@@ -32,6 +32,11 @@ class CheckSubscription
             return $next($request);
         }
 
+        // В локальном окружении пропускаем проверку подписки
+        if (config('app.env') === 'local') {
+            return $next($request);
+        }
+
         $subscriptionData = $this->subscriptionService->getSubscriptionData();
 
         // Если подписка не найдена или неактивна

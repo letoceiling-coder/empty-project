@@ -82,19 +82,30 @@
                         :class="isExpanded(item) ? 'max-h-[800px] opacity-100' : 'max-h-0 opacity-0'"
                     >
                         <div class="pl-4 pr-2 py-2 space-y-1 overflow-y-auto max-h-[800px]">
-                            <router-link
-                                v-for="(child, childIndex) in item.children"
-                                :key="child?.route || childIndex"
-                                v-if="child && child.route && isRouteAvailable(child.route)"
-                                :to="{ name: child.route }"
-                                @click="handleMobileMenuClick"
-                                class="resource-submenu-item flex items-center gap-3 px-4 py-2 rounded-lg text-sm font-medium transition-all text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                            >
-                                <span class="h-4 w-4 shrink-0">
-                                    <component :is="getIconComponent(child.icon)" />
-                                </span>
-                                <span>{{ child.title }}</span>
-                            </router-link>
+                            <template v-for="(child, childIndex) in item.children" :key="child?.route || childIndex">
+                                <router-link
+                                    v-if="child && child.route && isRouteAvailable(child.route)"
+                                    :to="{ name: child.route }"
+                                    @click="handleMobileMenuClick"
+                                    class="resource-submenu-item flex items-center gap-3 px-4 py-2 rounded-lg text-sm font-medium transition-all text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                                >
+                                    <span class="h-4 w-4 shrink-0">
+                                        <component :is="getIconComponent(child.icon)" />
+                                    </span>
+                                    <span>{{ child.title }}</span>
+                                </router-link>
+                                <div
+                                    v-else-if="child"
+                                    class="resource-submenu-item flex items-center gap-3 px-4 py-2 rounded-lg text-sm font-medium transition-all text-sidebar-foreground/50 cursor-not-allowed"
+                                    :title="child.route ? `Роут ${child.route} не найден` : 'Роут не указан'"
+                                >
+                                    <span class="h-4 w-4 shrink-0">
+                                        <component :is="getIconComponent(child.icon)" />
+                                    </span>
+                                    <span>{{ child.title }}</span>
+                                    <span class="text-xs text-muted-foreground ml-auto">(недоступно)</span>
+                                </div>
+                            </template>
                         </div>
                     </div>
                 </div>
@@ -142,6 +153,7 @@ const ShieldIcon = { template: '<svg class="h-5 w-5" fill="none" stroke="current
 const SettingsIcon = { template: '<svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>' };
 const AwardIcon = { template: '<svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"></path></svg>' };
 const BotIcon = { template: '<svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>' };
+const StarIcon = { template: '<svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"></path></svg>' };
 
 export default {
     name: 'Sidebar',
@@ -165,16 +177,46 @@ export default {
             }
         };
         
+        // Создаем уникальный ключ для элемента меню
+        const getMenuItemKey = (item) => {
+            // Используем комбинацию title и route (если есть) для уникальности
+            return item.route ? `${item.title}_${item.route}` : item.title;
+        };
+        
+        // Автоматически открываем подменю, если текущий роут соответствует дочернему элементу
+        const autoExpandActiveMenu = () => {
+            if (!menu.value || !router.currentRoute.value) return;
+            
+            const currentRoute = router.currentRoute.value.name;
+            if (!currentRoute) return;
+
+            // Ищем элемент меню, у которого есть дочерний элемент с текущим роутом
+            menu.value.forEach((item) => {
+                if (item.children && item.children.length > 0) {
+                    const hasActiveChild = item.children.some(child => child.route === currentRoute);
+                    if (hasActiveChild) {
+                        const key = getMenuItemKey(item);
+                        if (!expandedItems.value.includes(key)) {
+                            expandedItems.value.push(key);
+                        }
+                    }
+                }
+            });
+        };
+
         // Загружаем меню при монтировании компонента
         onMounted(() => {
             console.log('🔍 Sidebar mounted, isAuthenticated:', store.getters.isAuthenticated);
             if (store.getters.isAuthenticated) {
                 // Всегда загружаем меню при монтировании, чтобы получить актуальное
-                store.dispatch('fetchMenu');
+                store.dispatch('fetchMenu').then(() => {
+                    // После загрузки меню автоматически открываем активное подменю
+                    autoExpandActiveMenu();
+                });
             }
         });
         
-        // Отслеживаем изменения меню для отладки
+        // Отслеживаем изменения меню для отладки и автоматического открытия подменю
         watch(() => menu.value, (newMenu) => {
             console.log('📋 Menu updated in Sidebar:', {
                 menuLength: newMenu?.length || 0,
@@ -186,7 +228,16 @@ export default {
                     childrenCount: item?.children?.length || 0
                 }))
             });
+            // Автоматически открываем подменю после обновления меню
+            if (newMenu && newMenu.length > 0) {
+                autoExpandActiveMenu();
+            }
         }, { immediate: true });
+
+        // Отслеживаем изменения роута для автоматического открытия подменю
+        watch(() => router.currentRoute.value.name, () => {
+            autoExpandActiveMenu();
+        });
         const userInitials = computed(() => {
             if (!user.value?.name) return 'U';
             const names = user.value.name.split(' ');
@@ -194,16 +245,18 @@ export default {
         });
 
         const toggleExpanded = (item) => {
-            const index = expandedItems.value.indexOf(item.title);
+            const key = getMenuItemKey(item);
+            const index = expandedItems.value.indexOf(key);
             if (index > -1) {
                 expandedItems.value.splice(index, 1);
             } else {
-                expandedItems.value.push(item.title);
+                expandedItems.value.push(key);
             }
         };
 
         const isExpanded = (item) => {
-            return expandedItems.value.includes(item.title);
+            const key = getMenuItemKey(item);
+            return expandedItems.value.includes(key);
         };
 
         const getIconComponent = (iconName) => {
@@ -219,8 +272,10 @@ export default {
                 settings: SettingsIcon,
                 award: AwardIcon,
                 bot: BotIcon,
+                star: StarIcon,
             };
-            return icons[iconName] || HomeIcon;
+            // Добавляем иконки для новых пунктов (используем существующие)
+            return icons[iconName?.toLowerCase()] || icons[iconName] || HomeIcon;
         };
 
         const handleLogout = async () => {

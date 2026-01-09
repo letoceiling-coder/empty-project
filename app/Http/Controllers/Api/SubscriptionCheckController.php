@@ -20,6 +20,22 @@ class SubscriptionCheckController extends Controller
      */
     public function check(Request $request)
     {
+        // В локальном окружении возвращаем успешный ответ без проверки подписки
+        if (config('app.env') === 'local') {
+            return response()->json([
+                'success' => true,
+                'subscription' => [
+                    'status' => 'active',
+                    'is_active' => true,
+                    'expires_at' => null,
+                    'local_env' => true,
+                ],
+                'is_active' => true,
+                'is_expiring_soon' => false,
+                'days_until_expiry' => null,
+            ]);
+        }
+
         try {
             // Очищаем кеш для диагностики (можно убрать после выяснения проблемы)
             if ($request->has('clear_cache')) {
