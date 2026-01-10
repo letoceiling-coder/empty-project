@@ -9,6 +9,7 @@ export default defineConfig({
             input: [
                 'resources/css/app.css',
                 'resources/js/admin.js', // Vue админка
+                'resources/js/calc.js', // Vue calc приложение
             ],
             refresh: true,
         }),

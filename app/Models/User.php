@@ -84,4 +84,43 @@ class User extends Authenticatable
         return $this->hasMany(\App\Models\Notification::class);
     }
 
+    /**
+     * Клиенты пользователя
+     */
+    public function clients(): HasMany
+    {
+        return $this->hasMany(Client::class);
+    }
+
+    /**
+     * Чертежи пользователя
+     */
+    public function sketches(): HasMany
+    {
+        return $this->hasMany(Sketch::class);
+    }
+
+    /**
+     * Сметы пользователя
+     */
+    public function estimates(): HasMany
+    {
+        return $this->hasMany(Estimate::class);
+    }
+
+    /**
+     * Адреса клиентов пользователя
+     */
+    public function clientAddresses(): HasMany
+    {
+        return $this->hasMany(ClientAddress::class);
+    }
+
+    /**
+     * Помещения пользователя
+     */
+    public function rooms(): HasMany
+    {
+        return $this->hasMany(Room::class);
+    }
 }

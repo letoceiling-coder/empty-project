@@ -27,4 +27,19 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->dontReport([
             \Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException::class,
         ]);
+        
+        // Настройка редиректа для неавторизованных пользователей
+        $exceptions->render(function (\Illuminate\Auth\AuthenticationException $e, \Illuminate\Http\Request $request) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => 'Unauthenticated.'], 401);
+            }
+            
+            // Если запрос идет на /calc или связанные маршруты, редиректим на /calc/auth/login
+            if ($request->is('calc*')) {
+                return redirect()->guest('/calc/auth/login');
+            }
+            
+            // Для других маршрутов используем /calc/auth/login как fallback
+            return redirect()->guest('/calc/auth/login');
+        });
     })->create();

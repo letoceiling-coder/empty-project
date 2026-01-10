@@ -58,10 +58,12 @@ class Media extends Model
         'width',
         'height',
         'type',
+        'image_type',
         'size',
         'folder_id',
         'original_folder_id',
         'user_id',
+        'sketch_id',
         'telegram_file_id',
         'metadata',
         'temporary',
@@ -104,6 +106,16 @@ class Media extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id', 'id');
+    }
+    
+    /**
+     * Связь с чертежом
+     * 
+     * @return BelongsTo
+     */
+    public function sketch(): BelongsTo
+    {
+        return $this->belongsTo(Sketch::class, 'sketch_id', 'id');
     }
     
     /**

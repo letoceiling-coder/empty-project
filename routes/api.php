@@ -8,6 +8,16 @@ use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\DeployController;
 use App\Http\Controllers\Api\SupportController;
 use App\Http\Controllers\Api\BotController;
+use App\Http\Controllers\Api\MaterialController;
+use App\Http\Controllers\Api\TypeOfWorkController;
+use App\Http\Controllers\Api\SketchController;
+use App\Http\Controllers\Api\EstimateController;
+use App\Http\Controllers\Api\EstimateItemController;
+use App\Http\Controllers\Api\ClientController;
+use App\Http\Controllers\Api\TextureController;
+use App\Http\Controllers\Api\ManufacturerController;
+use App\Http\Controllers\Api\ColorController;
+use App\Http\Controllers\Api\GroupController;
 use App\Http\Controllers\Api\v1\FolderController;
 use App\Http\Controllers\Api\v1\MediaController;
 use Illuminate\Support\Facades\Route;
@@ -36,6 +46,30 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/notifications/{id}/read', [NotificationController::class, 'markAsRead']);
     Route::delete('/notifications/{id}', [NotificationController::class, 'destroy']);
     Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount']);
+    
+    // Справочники и материалы
+    Route::apiResource('materials', MaterialController::class);
+    Route::apiResource('types-of-work', TypeOfWorkController::class);
+    Route::apiResource('textures', TextureController::class);
+    Route::apiResource('manufacturers', ManufacturerController::class);
+    Route::apiResource('colors', ColorController::class);
+    Route::apiResource('groups', GroupController::class);
+    
+    // Клиенты и адреса
+    Route::apiResource('clients', ClientController::class);
+    
+    // Чертежи
+    Route::apiResource('sketches', SketchController::class);
+    Route::post('sketches/{sketch}/generate-estimate', [EstimateController::class, 'generateFromSketch']);
+    
+    // Сметы
+    Route::apiResource('estimates', EstimateController::class);
+    Route::post('estimates/{estimate}/recalculate', [EstimateController::class, 'recalculate']);
+    Route::get('estimates/{estimate}/items', [EstimateItemController::class, 'index']);
+    Route::post('estimates/{estimate}/items', [EstimateItemController::class, 'store']);
+    Route::get('estimate-items/{estimateItem}', [EstimateItemController::class, 'show']);
+    Route::put('estimate-items/{estimateItem}', [EstimateItemController::class, 'update']);
+    Route::delete('estimate-items/{estimateItem}', [EstimateItemController::class, 'destroy']);
     
     // Media API (v1)
     Route::prefix('v1')->group(function () {
