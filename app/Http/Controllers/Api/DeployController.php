@@ -257,36 +257,6 @@ class DeployController extends Controller
             // Формируем команду с правильным экранированием
             $gitBaseCmd = 'git -c safe.directory=' . $safeDirectoryPath;
 
-            // КРИТИЧНО: Удаляем конфликтующие файлы НАПРЯМУЮ через файловую систему ПЕРЕД любыми git операциями
-            // Удаляем БЕЗ проверок - если файл существует и конфликтует, просто удаляем его
-            $conflictingFiles = [
-                'public/build/assets/sweetalert2.esm.all-BQxta0Da.js',
-            ];
-            
-            Log::info('🧹 Удаляем конфликтующие файлы напрямую через файловую систему (до git операций)...');
-            foreach ($conflictingFiles as $filePath) {
-                $fullPath = $this->basePath . '/' . $filePath;
-                if (file_exists($fullPath)) {
-                    // Удаляем файл напрямую - если он конфликтует, значит он не отслеживается git
-                    // или будет перезаписан из репозитория
-                    if (@unlink($fullPath)) {
-                        Log::info('✅ Удален конфликтующий файл: ' . $filePath);
-                    } else {
-                        Log::warning('⚠️ Не удалось удалить файл через unlink, пробуем rm: ' . $filePath);
-                        // Пробуем через rm команду
-                        $rmProcess = Process::path($this->basePath)
-                            ->run('rm -f ' . escapeshellarg($fullPath) . ' 2>&1');
-                        if ($rmProcess->successful()) {
-                            Log::info('✅ Файл удален через rm: ' . $filePath);
-                        } else {
-                            Log::error('❌ Не удалось удалить файл: ' . $filePath . ' - ' . $rmProcess->errorOutput());
-                        }
-                    }
-                } else {
-                    Log::info('ℹ️ Файл не существует: ' . $filePath);
-                }
-            }
-
             // Проверяем статус git перед pull
             $statusProcess = Process::path($this->basePath)
                 ->env($gitEnv)
@@ -309,11 +279,40 @@ class DeployController extends Controller
                 }
             }
 
-            // Очищаем неотслеживаемые файлы в public/build, которые могут конфликтовать
-            // Это автогенерируемые файлы, их можно безопасно удалить
+            // КРИТИЧНО: Удаляем конфликтующие файлы ПОСЛЕ stash, но ПЕРЕД fetch
+            // Удаляем БЕЗ проверок - если файл существует и конфликтует, просто удаляем его
+            $conflictingFiles = [
+                'public/build/assets/sweetalert2.esm.all-BQxta0Da.js',
+            ];
+            
+            Log::info('🧹 Удаляем конфликтующие файлы напрямую через файловую систему (после stash, до fetch)...');
+            foreach ($conflictingFiles as $filePath) {
+                $fullPath = $this->basePath . '/' . $filePath;
+                if (file_exists($fullPath)) {
+                    // Удаляем файл напрямую - если он конфликтует, значит он не отслеживается git
+                    // или будет перезаписан из репозитория
+                    if (@unlink($fullPath)) {
+                        Log::info('✅ Удален конфликтующий файл: ' . $filePath);
+                    } else {
+                        Log::warning('⚠️ Не удалось удалить файл через unlink, пробуем rm: ' . $filePath);
+                        // Пробуем через rm команду
+                        $rmProcess = Process::path($this->basePath)
+                            ->run('rm -f ' . escapeshellarg($fullPath) . ' 2>&1');
+                        if ($rmProcess->successful()) {
+                            Log::info('✅ Файл удален через rm: ' . $filePath);
+                        } else {
+                            Log::error('❌ Не удалось удалить файл: ' . $filePath . ' - ' . $rmProcess->errorOutput());
+                        }
+                    }
+                } else {
+                    Log::info('ℹ️ Файл не существует: ' . $filePath);
+                }
+            }
+            
+            // Дополнительно: очищаем всю директорию public/build от неотслеживаемых файлов
             $buildPath = $this->basePath . '/public/build';
             if (is_dir($buildPath)) {
-                Log::info('🧹 Очищаем неотслеживаемые файлы в public/build...');
+                Log::info('🧹 Очищаем все неотслеживаемые файлы в public/build...');
                 $cleanProcess = Process::path($this->basePath)
                     ->env($gitEnv)
                     ->run($gitBaseCmd . ' clean -fd public/build 2>&1');
@@ -327,6 +326,7 @@ class DeployController extends Controller
                     ]);
                 }
             }
+
 
             // Получаем текущий commit перед обновлением
             $beforeCommit = $this->getCurrentCommitHash();
