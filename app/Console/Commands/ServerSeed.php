@@ -46,7 +46,12 @@ class ServerSeed extends Command
 
         try {
             $serverUrl = env('DEPLOY_SERVER_URL');
-            $deployToken = env('DEPLOY_TOKEN');
+            
+            // Приоритет: SUBSCRIPTION_API_TOKEN -> DEPLOY_TOKEN
+            $deployToken = config('app.subscription_api_token')
+                ?: env('SUBSCRIPTION_API_TOKEN')
+                ?: config('app.deploy_token')
+                ?: env('DEPLOY_TOKEN');
 
             if (!$serverUrl || !$deployToken) {
                 $this->error('❌ Не настроены переменные окружения:');
@@ -54,7 +59,7 @@ class ServerSeed extends Command
                     $this->error('   - DEPLOY_SERVER_URL');
                 }
                 if (!$deployToken) {
-                    $this->error('   - DEPLOY_TOKEN');
+                    $this->error('   - SUBSCRIPTION_API_TOKEN или DEPLOY_TOKEN');
                 }
                 $this->newLine();
                 $this->info('Добавьте эти переменные в файл .env');

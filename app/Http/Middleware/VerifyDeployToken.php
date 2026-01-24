@@ -33,7 +33,10 @@ class VerifyDeployToken
             ?? $request->input('secret');
         
         // Пытаемся получить ожидаемый токен из разных источников
-        $expectedToken = config('app.deploy_token');
+        // Приоритет: SUBSCRIPTION_API_TOKEN -> DEPLOY_TOKEN -> DEPLOY_SECRET
+        $expectedToken = config('app.subscription_api_token')
+            ?: env('SUBSCRIPTION_API_TOKEN')
+            ?: config('app.deploy_token');
         
         // Если не найден в конфиге, читаем напрямую из .env
         if (!$expectedToken) {
@@ -41,8 +44,13 @@ class VerifyDeployToken
             if (file_exists($envPath)) {
                 $envContent = file_get_contents($envPath);
                 
-                // Сначала пробуем DEPLOY_TOKEN
-                if (preg_match('/^DEPLOY_TOKEN=(.+)$/m', $envContent, $matches)) {
+                // Сначала пробуем SUBSCRIPTION_API_TOKEN
+                if (preg_match('/^SUBSCRIPTION_API_TOKEN=(.+)$/m', $envContent, $matches)) {
+                    $expectedToken = trim($matches[1], ' "\'');
+                }
+                
+                // Затем пробуем DEPLOY_TOKEN
+                if (!$expectedToken && preg_match('/^DEPLOY_TOKEN=(.+)$/m', $envContent, $matches)) {
                     $expectedToken = trim($matches[1], ' "\'');
                 }
                 
@@ -55,13 +63,15 @@ class VerifyDeployToken
         
         // Если все еще не найден, пробуем env()
         if (!$expectedToken) {
-            $expectedToken = env('DEPLOY_TOKEN') ?? env('DEPLOY_SECRET');
+            $expectedToken = env('SUBSCRIPTION_API_TOKEN')
+                ?: env('DEPLOY_TOKEN')
+                ?: env('DEPLOY_SECRET');
         }
 
         if (!$expectedToken) {
             return response()->json([
                 'success' => false,
-                'message' => 'DEPLOY_TOKEN или DEPLOY_SECRET не настроен на сервере. Добавьте DEPLOY_TOKEN в .env файл и выполните: php artisan config:clear',
+                'message' => 'SUBSCRIPTION_API_TOKEN или DEPLOY_TOKEN не настроен на сервере. Добавьте SUBSCRIPTION_API_TOKEN или DEPLOY_TOKEN в .env файл и выполните: php artisan config:clear',
             ], 500);
         }
 

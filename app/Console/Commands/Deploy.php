@@ -617,18 +617,23 @@ class Deploy extends Command
         $this->info('🌐 Шаг 7: Отправка запроса на сервер...');
         
         $serverUrl = env('DEPLOY_SERVER_URL');
-        $deployToken = env('DEPLOY_TOKEN');
+        
+        // Приоритет: SUBSCRIPTION_API_TOKEN -> DEPLOY_TOKEN
+        $deployToken = config('app.subscription_api_token')
+            ?: env('SUBSCRIPTION_API_TOKEN')
+            ?: config('app.deploy_token')
+            ?: env('DEPLOY_TOKEN');
 
         if (!$serverUrl) {
             $this->warn('  ⚠️  DEPLOY_SERVER_URL не настроен в .env - пропуск отправки на сервер');
-            $this->line('  💡 Добавьте DEPLOY_SERVER_URL и DEPLOY_TOKEN в .env для автоматического деплоя');
+            $this->line('  💡 Добавьте DEPLOY_SERVER_URL и DEPLOY_TOKEN (или SUBSCRIPTION_API_TOKEN) в .env для автоматического деплоя');
             $this->newLine();
             return;
         }
 
         if (!$deployToken) {
-            $this->warn('  ⚠️  DEPLOY_TOKEN не настроен в .env - пропуск отправки на сервер');
-            $this->line('  💡 Добавьте DEPLOY_TOKEN в .env для автоматического деплоя');
+            $this->warn('  ⚠️  Токен не настроен в .env - пропуск отправки на сервер');
+            $this->line('  💡 Добавьте SUBSCRIPTION_API_TOKEN или DEPLOY_TOKEN в .env для автоматического деплоя');
             $this->newLine();
             return;
         }
