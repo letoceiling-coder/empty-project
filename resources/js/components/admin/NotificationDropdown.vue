@@ -131,7 +131,7 @@ export default {
             // Закрываем dropdown
             isOpen.value = false;
             // Переходим на страницу уведомлений
-            router.push('/admin/notifications');
+            router.push({ name: 'admin.notifications' });
         };
 
         const fetchUnreadCount = async () => {
