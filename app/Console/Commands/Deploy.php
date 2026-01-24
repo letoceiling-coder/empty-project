@@ -116,11 +116,19 @@ class Deploy extends Command
         $this->info('📦 Шаг 1: Сборка фронтенда...');
         
         if ($dryRun) {
-            $this->line('  [DRY-RUN] Выполнение: npm run build:all');
+            $this->line('  [DRY-RUN] Выполнение: npm run build:admin');
             return;
         }
 
-        $process = Process::run('npm run build:all');
+        // Проверяем наличие директории frontend
+        $frontendDir = base_path('frontend');
+        $buildCommand = File::exists($frontendDir) ? 'npm run build:all' : 'npm run build:admin';
+        
+        if (!File::exists($frontendDir)) {
+            $this->line('  ℹ️  Директория frontend не найдена, собираем только админ-панель');
+        }
+
+        $process = Process::path(base_path())->run($buildCommand);
 
         if (!$process->successful()) {
             throw new \Exception("Ошибка сборки фронтенда:\n" . $process->errorOutput());
