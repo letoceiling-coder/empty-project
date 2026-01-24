@@ -258,7 +258,7 @@ class DeployController extends Controller
             $gitBaseCmd = 'git -c safe.directory=' . $safeDirectoryPath;
 
             // КРИТИЧНО: Удаляем конфликтующие файлы НАПРЯМУЮ через файловую систему ПЕРЕД любыми git операциями
-            // Это должно быть сделано до stash/fetch, чтобы избежать конфликтов
+            // Удаляем БЕЗ проверок - если файл существует и конфликтует, просто удаляем его
             $conflictingFiles = [
                 'public/build/assets/sweetalert2.esm.all-BQxta0Da.js',
             ];
@@ -267,27 +267,23 @@ class DeployController extends Controller
             foreach ($conflictingFiles as $filePath) {
                 $fullPath = $this->basePath . '/' . $filePath;
                 if (file_exists($fullPath)) {
-                    // Проверяем, что файл не отслеживается git
-                    $checkProcess = Process::path($this->basePath)
-                        ->env($gitEnv)
-                        ->run($gitBaseCmd . ' ls-files --error-unmatch ' . escapeshellarg($filePath) . ' 2>&1');
-                    
-                    // Если команда не успешна или вывод пустой, файл не отслеживается
-                    if (!$checkProcess->successful() || empty(trim($checkProcess->output()))) {
-                        if (@unlink($fullPath)) {
-                            Log::info('✅ Удален конфликтующий файл: ' . $filePath);
-                        } else {
-                            Log::warning('⚠️ Не удалось удалить файл: ' . $filePath);
-                            // Пробуем через rm команду
-                            $rmProcess = Process::path($this->basePath)
-                                ->run('rm -f ' . escapeshellarg($fullPath) . ' 2>&1');
-                            if ($rmProcess->successful()) {
-                                Log::info('✅ Файл удален через rm: ' . $filePath);
-                            }
-                        }
+                    // Удаляем файл напрямую - если он конфликтует, значит он не отслеживается git
+                    // или будет перезаписан из репозитория
+                    if (@unlink($fullPath)) {
+                        Log::info('✅ Удален конфликтующий файл: ' . $filePath);
                     } else {
-                        Log::info('ℹ️ Файл отслеживается git, пропускаем: ' . $filePath);
+                        Log::warning('⚠️ Не удалось удалить файл через unlink, пробуем rm: ' . $filePath);
+                        // Пробуем через rm команду
+                        $rmProcess = Process::path($this->basePath)
+                            ->run('rm -f ' . escapeshellarg($fullPath) . ' 2>&1');
+                        if ($rmProcess->successful()) {
+                            Log::info('✅ Файл удален через rm: ' . $filePath);
+                        } else {
+                            Log::error('❌ Не удалось удалить файл: ' . $filePath . ' - ' . $rmProcess->errorOutput());
+                        }
                     }
+                } else {
+                    Log::info('ℹ️ Файл не существует: ' . $filePath);
                 }
             }
 
@@ -313,34 +309,6 @@ class DeployController extends Controller
                 }
             }
 
-            // КРИТИЧНО: Удаляем конфликтующие файлы НАПРЯМУЮ через файловую систему ПЕРЕД любыми git операциями
-            // Это должно быть сделано до fetch, чтобы избежать конфликтов
-            $conflictingFiles = [
-                'public/build/assets/sweetalert2.esm.all-BQxta0Da.js',
-            ];
-            
-            Log::info('🧹 Удаляем конфликтующие файлы напрямую через файловую систему...');
-            foreach ($conflictingFiles as $filePath) {
-                $fullPath = $this->basePath . '/' . $filePath;
-                if (file_exists($fullPath)) {
-                    // Проверяем, что файл не отслеживается git
-                    $checkProcess = Process::path($this->basePath)
-                        ->env($gitEnv)
-                        ->run($gitBaseCmd . ' ls-files --error-unmatch ' . escapeshellarg($filePath) . ' 2>&1');
-                    
-                    // Если команда не успешна или вывод пустой, файл не отслеживается
-                    if (!$checkProcess->successful() || empty(trim($checkProcess->output()))) {
-                        if (@unlink($fullPath)) {
-                            Log::info('✅ Удален конфликтующий файл: ' . $filePath);
-                        } else {
-                            Log::warning('⚠️ Не удалось удалить файл: ' . $filePath);
-                        }
-                    } else {
-                        Log::info('ℹ️ Файл отслеживается git, пропускаем: ' . $filePath);
-                    }
-                }
-            }
-            
             // Очищаем неотслеживаемые файлы в public/build, которые могут конфликтовать
             // Это автогенерируемые файлы, их можно безопасно удалить
             $buildPath = $this->basePath . '/public/build';
@@ -413,31 +381,26 @@ class DeployController extends Controller
                 }
                 
                 // Дополнительно: удаляем конкретные конфликтующие файлы из public/build/assets
-                // Это более надежный способ - удаляем файлы напрямую через файловую систему
-                $assetsPath = $this->basePath . '/public/build/assets';
-                if (is_dir($assetsPath)) {
-                    Log::info('🗑️ Удаляем конфликтующие файлы из public/build/assets...');
-                    $conflictingFiles = [
-                        'sweetalert2.esm.all-BQxta0Da.js',
-                    ];
-                    foreach ($conflictingFiles as $file) {
-                        $filePath = $assetsPath . '/' . $file;
-                        if (file_exists($filePath)) {
-                            // Проверяем, что файл не отслеживается git (не в индексе)
-                            $checkProcess = Process::path($this->basePath)
-                                ->env($gitEnv)
-                                ->run($gitBaseCmd . ' ls-files --error-unmatch public/build/assets/' . escapeshellarg($file) . ' 2>&1');
-                            
-                            // Если команда не успешна, значит файл не отслеживается git
-                            // Удаляем его напрямую
-                            if (!$checkProcess->successful() || empty(trim($checkProcess->output()))) {
-                                if (@unlink($filePath)) {
-                                    Log::info('✅ Удален конфликтующий файл: ' . $file);
-                                } else {
-                                    Log::warning('⚠️ Не удалось удалить файл: ' . $file);
-                                }
+                // Удаляем БЕЗ проверок - если файл существует, просто удаляем его
+                $conflictingFiles = [
+                    'public/build/assets/sweetalert2.esm.all-BQxta0Da.js',
+                ];
+                
+                Log::info('🗑️ Удаляем конфликтующие файлы перед git pull...');
+                foreach ($conflictingFiles as $filePath) {
+                    $fullPath = $this->basePath . '/' . $filePath;
+                    if (file_exists($fullPath)) {
+                        // Удаляем файл напрямую
+                        if (@unlink($fullPath)) {
+                            Log::info('✅ Удален конфликтующий файл: ' . $filePath);
+                        } else {
+                            Log::warning('⚠️ Не удалось удалить файл через unlink, пробуем rm: ' . $filePath);
+                            $rmProcess = Process::path($this->basePath)
+                                ->run('rm -f ' . escapeshellarg($fullPath) . ' 2>&1');
+                            if ($rmProcess->successful()) {
+                                Log::info('✅ Файл удален через rm: ' . $filePath);
                             } else {
-                                Log::info('ℹ️ Файл отслеживается git, пропускаем: ' . $file);
+                                Log::error('❌ Не удалось удалить файл: ' . $filePath);
                             }
                         }
                     }
