@@ -12,6 +12,7 @@ export default defineConfig({
                 'resources/js/calc.js', // Vue calc приложение
             ],
             refresh: true,
+            buildDirectory: 'build',
         }),
         vue(),
         tailwindcss(),
@@ -23,6 +24,7 @@ export default defineConfig({
     },
     build: {
         manifest: true,
+        outDir: 'public/build',
         rollupOptions: {
             output: {
                 // Убеждаемся, что пути генерируются правильно
