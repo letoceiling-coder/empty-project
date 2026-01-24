@@ -10,8 +10,9 @@ use Illuminate\Support\Facades\Log;
 class IntegrationService
 {
     protected string $crmUrl;
-    protected ?string $deployToken;
+    protected ?string $apiToken;
     protected string $projectIdentifier;
+    protected string $projectDomain;
 
     public function __construct()
     {
@@ -19,8 +20,19 @@ class IntegrationService
         $this->crmUrl = config('app.crm_url', env('APP_CRM_URL', 'https://crm.siteaccess.ru'));
         // Убираем путь из URL, если он есть
         $this->crmUrl = rtrim(preg_replace('#/api/.*$#', '', $this->crmUrl), '/');
-        $this->deployToken = config('app.deploy_token') ?: env('DEPLOY_TOKEN') ?: null;
+        
+        // Используем токен подписки (приоритет) или fallback на DEPLOY_TOKEN
+        $this->apiToken = config('app.subscription_api_token') 
+            ?: env('SUBSCRIPTION_API_TOKEN') 
+            ?: config('app.deploy_token') 
+            ?: env('DEPLOY_TOKEN') 
+            ?: null;
+            
         $this->projectIdentifier = config('app.project_identifier', env('APP_PROJECT_IDENTIFIER', 'tma'));
+        
+        // Получаем домен текущего проекта для идентификации
+        $appUrl = config('app.url', env('APP_URL', 'http://localhost'));
+        $this->projectDomain = parse_url($appUrl, PHP_URL_HOST) ?: 'localhost';
     }
 
     /**
@@ -28,8 +40,11 @@ class IntegrationService
      */
     public function sendTicketToCrm(SupportTicket $ticket, array $attachments = []): ?string
     {
-        if (!$this->deployToken) {
-            Log::channel('tickets')->error('DEPLOY_TOKEN not configured');
+        if (!$this->apiToken) {
+            Log::channel('tickets')->error('API Token not configured', [
+                'subscription_token' => config('app.subscription_api_token') ? 'set' : 'missing',
+                'deploy_token' => config('app.deploy_token') ? 'set' : 'missing',
+            ]);
             return null;
         }
 
@@ -44,9 +59,10 @@ class IntegrationService
                 'attachments' => $attachments,
                 'external_url' => config('app.url'),
                 'project' => $this->projectIdentifier,
+                'domain' => $this->projectDomain, // Добавляем домен для идентификации
             ];
 
-            $response = Http::withToken($this->deployToken)
+            $response = Http::withToken($this->apiToken)
                 ->timeout(30)
                 ->post($url, $payload);
 
@@ -87,7 +103,7 @@ class IntegrationService
      */
     public function sendMessageToCrm(SupportMessage $message): bool
     {
-        if (!$this->deployToken) {
+        if (!$this->apiToken) {
             return false;
         }
 
@@ -123,6 +139,7 @@ class IntegrationService
                 'attachments' => $message->attachments ?? [],
                 'sender' => 'tma',
                 'external_message_id' => $message->id,
+                'domain' => $this->projectDomain, // Добавляем домен для идентификации
             ];
 
             Log::channel('tickets')->debug('IntegrationService: Sending message to CRM', [
@@ -135,7 +152,7 @@ class IntegrationService
                 'attachments_count' => is_array($message->attachments) ? count($message->attachments) : 0,
             ]);
 
-            $response = Http::withToken($this->deployToken)
+            $response = Http::withToken($this->apiToken)
                 ->timeout(30)
                 ->post($url, $payload);
 
