@@ -18,7 +18,7 @@ class Deploy extends Command
                             {--message= : Кастомное сообщение для коммита}
                             {--skip-build : Пропустить npm run build}
                             {--dry-run : Показать что будет сделано без выполнения}
-                            {--insecure : Отключить проверку SSL сертификата (для разработки)}
+                            {--secure : Включить проверку SSL сертификата (по умолчанию отключена)}
                             {--with-seed : Выполнить seeders на сервере (по умолчанию пропускаются)}
                             {--force : Принудительная отправка (force push) - перезаписывает удаленную ветку}';
 
@@ -59,15 +59,8 @@ class Deploy extends Command
             
             if (!$hasChanges && !$dryRun) {
                 $this->warn('⚠️  Нет изменений для коммита.');
-                // В неинтерактивном режиме автоматически продолжаем
-                if (php_sapi_name() === 'cli' && !$this->option('no-interaction')) {
-                    if (!$this->confirm('Продолжить деплой без изменений?', false)) {
-                        $this->info('Деплой отменен.');
-                        return 0;
-                    }
-                } else {
-                    $this->info('  ℹ️  Продолжаем деплой без изменений (неинтерактивный режим)');
-                }
+                // Всегда продолжаем автоматически
+                $this->info('  ℹ️  Продолжаем деплой без изменений');
             }
 
             // Шаг 3: Проверка remote репозитория
@@ -603,7 +596,7 @@ class Deploy extends Command
                     throw new \Exception(
                         "Ошибка отправки в репозиторий: локальная ветка отстает от удаленной.\n" .
                         "Если вы делаете откат, используйте флаг --force:\n" .
-                        "php artisan deploy --force --insecure\n" .
+                        "php artisan deploy --force\n" .
                         "⚠️  ВНИМАНИЕ: --force перезапишет удаленную ветку!"
                     );
                 }
@@ -664,19 +657,20 @@ class Deploy extends Command
         try {
             $httpClient = Http::timeout(300); // 5 минут таймаут
 
-            // Отключить проверку SSL для локальной разработки (если указана опция)
-            if ($this->option('insecure') || env('APP_ENV') === 'local') {
+            // Отключить проверку SSL по умолчанию (можно включить через --secure)
+            // По умолчанию insecure = true, можно отключить через опцию --secure
+            $useSecure = $this->option('secure') ?? false;
+            if (!$useSecure) {
                 $httpClient = $httpClient->withoutVerifying();
-                if ($this->option('insecure')) {
-                    $this->warn('  ⚠️  Проверка SSL сертификата отключена (--insecure)');
-                } else {
-                    $this->line('  ℹ️  Проверка SSL отключена (локальное окружение)');
-                }
+                $this->line('  ℹ️  Проверка SSL сертификата отключена (по умолчанию)');
+            } else {
+                $this->line('  ℹ️  Проверка SSL сертификата включена (--secure)');
             }
 
             // Дополнительные настройки для cURL при проблемах с SSL
             $curlOptions = [];
-            if ($this->option('insecure')) {
+            $useSecure = $this->option('secure') ?? false;
+            if (!$useSecure) {
                 $curlOptions[CURLOPT_SSL_VERIFYPEER] = false;
                 $curlOptions[CURLOPT_SSL_VERIFYHOST] = false;
             }
@@ -805,7 +799,8 @@ class Deploy extends Command
             } elseif (str_contains($errorMessage, 'SSL') || str_contains($errorMessage, 'certificate')) {
                 $this->newLine();
                 $this->warn('  💡 Проблема с SSL сертификатом');
-                $this->line('     Попробуйте использовать флаг --insecure (уже использован)');
+                $this->line('     Проверка SSL отключена по умолчанию');
+                $this->line('     Если нужно включить проверку, используйте флаг --secure');
                 $this->line('     Или проверьте валидность SSL сертификата на сервере');
             }
             
