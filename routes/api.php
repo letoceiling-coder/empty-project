@@ -103,7 +103,7 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 });
 
-// Integration API (protected by deploy.token middleware)
+// Integration API - прием сообщений от CRM (protected by crm.integration.token middleware)
 Route::middleware('crm.integration.token')->prefix('integration')->group(function () {
     Route::post('/messages', [\App\Http\Controllers\Api\IntegrationController::class, 'receiveMessage']);
     Route::post('/status', [\App\Http\Controllers\Api\IntegrationController::class, 'receiveStatusChange']);

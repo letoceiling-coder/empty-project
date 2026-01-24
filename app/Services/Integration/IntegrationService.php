@@ -17,16 +17,13 @@ class IntegrationService
     public function __construct()
     {
         // Базовый URL CRM без пути к API
-        $this->crmUrl = config('app.crm_url', env('APP_CRM_URL', 'https://crm.siteaccess.ru'));
+        $this->crmUrl = config('app.crm_url') ?: env('APP_CRM_URL') ?: 'https://crm.siteaccess.ru';
         // Убираем путь из URL, если он есть
         $this->crmUrl = rtrim(preg_replace('#/api/.*$#', '', $this->crmUrl), '/');
         
-        // Используем токен подписки (приоритет) или fallback на DEPLOY_TOKEN
-        $this->apiToken = config('app.subscription_api_token') 
-            ?: env('SUBSCRIPTION_API_TOKEN') 
-            ?: config('app.deploy_token') 
-            ?: env('DEPLOY_TOKEN') 
-            ?: null;
+        // Используем DEPLOY_TOKEN для отправки в CRM
+        // CRM проверит этот токен по таблице подписок по домену
+        $this->apiToken = config('app.deploy_token') ?: env('DEPLOY_TOKEN');
             
         $this->projectIdentifier = config('app.project_identifier', env('APP_PROJECT_IDENTIFIER', 'tma'));
         
