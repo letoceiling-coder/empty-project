@@ -111,11 +111,13 @@
                                             class="block"
                                         >
                                             <img
-                                                :src="attachment.url"
+                                                :src="getImageUrl(attachment.url)"
                                                 :alt="attachment.name || 'Изображение'"
+                                                :data-original-url="attachment.url"
                                                 class="max-w-xs max-h-48 rounded-lg border border-border hover:opacity-90 transition-opacity cursor-pointer"
                                                 @error="handleImageError"
-                                                crossorigin="anonymous"
+                                                @load="handleImageLoad"
+                                                loading="lazy"
                                             />
                                         </a>
                                         <div class="absolute bottom-0 left-0 right-0 bg-black/60 text-white text-xs p-1 rounded-b-lg opacity-0 group-hover:opacity-100 transition-opacity">
@@ -506,9 +508,17 @@ export default {
         }
 
         const handleImageError = (event) => {
+            console.error('Image load error:', {
+                src: event.target.src,
+                url: event.target.getAttribute('data-original-url') || event.target.src
+            })
             // Если изображение не загрузилось, заменяем на placeholder
             event.target.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgZmlsbD0iI2VlZSIvPjx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMTQiIGZpbGw9IiM5OTkiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGR5PSIuM2VtIj7QndC+0LLRi9C5INC40L3QuNGG0LjQsNC70LjQt9Cw0LXRgtGB0Y88L3RleHQ+PC9zdmc+'
             event.target.alt = 'Изображение не загружено'
+        }
+        
+        const handleImageLoad = (event) => {
+            console.log('Image loaded successfully:', event.target.src)
         }
 
         onMounted(() => {
@@ -530,6 +540,8 @@ export default {
             formatFileSize,
             isImage,
             handleImageError,
+            handleImageLoad,
+            getImageUrl,
             getTypeLabel,
             getTypeClass,
             getPageNumbers

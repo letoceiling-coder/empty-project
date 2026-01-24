@@ -47,6 +47,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('/notifications/{id}', [NotificationController::class, 'destroy']);
     Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount']);
     
+    // Прокси для изображений
+    Route::get('/image-proxy', [\App\Http\Controllers\Api\ImageProxyController::class, 'proxy']);
+    
     // Справочники и материалы
     Route::apiResource('materials', MaterialController::class);
     Route::apiResource('types-of-work', TypeOfWorkController::class);
