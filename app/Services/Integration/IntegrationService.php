@@ -21,9 +21,13 @@ class IntegrationService
         // Убираем путь из URL, если он есть
         $this->crmUrl = rtrim(preg_replace('#/api/.*$#', '', $this->crmUrl), '/');
         
-        // Используем DEPLOY_TOKEN для отправки в CRM
+        // Используем SUBSCRIPTION_API_TOKEN для отправки в CRM (приоритет)
+        // Если не настроен, используем DEPLOY_TOKEN для обратной совместимости
         // CRM проверит этот токен по таблице подписок по домену
-        $this->apiToken = config('app.deploy_token') ?: env('DEPLOY_TOKEN');
+        $this->apiToken = config('app.subscription_api_token') 
+            ?: env('SUBSCRIPTION_API_TOKEN') 
+            ?: config('app.deploy_token') 
+            ?: env('DEPLOY_TOKEN');
             
         $this->projectIdentifier = config('app.project_identifier', env('APP_PROJECT_IDENTIFIER', 'tma'));
         
