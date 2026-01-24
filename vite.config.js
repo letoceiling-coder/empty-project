@@ -21,6 +21,17 @@ export default defineConfig({
             'vue': 'vue/dist/vue.esm-bundler.js',
         },
     },
+    build: {
+        manifest: true,
+        rollupOptions: {
+            output: {
+                // Убеждаемся, что пути генерируются правильно
+                assetFileNames: 'assets/[name].[hash][extname]',
+                chunkFileNames: 'assets/[name].[hash].js',
+                entryFileNames: 'assets/[name].[hash].js',
+            },
+        },
+    },
     // React приложение запускается отдельно на порту 8080
     // Laravel будет отдавать React через blade шаблон, который подключает Vite dev server в dev режиме
 });

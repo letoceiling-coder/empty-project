@@ -18,6 +18,12 @@
     RewriteCond %{REQUEST_URI} (.+)/$
     RewriteRule ^ %1 [L,R=301]
 
+    # Обработка статических файлов из build/assets (Vite сборка)
+    # Отдаем напрямую, если файл существует
+    RewriteCond %{REQUEST_URI} ^/build/assets/
+    RewriteCond %{REQUEST_FILENAME} -f
+    RewriteRule ^ - [L]
+
     # Обработка запросов к /storage
     # Сначала проверяем, существует ли файл через символическую ссылку
     # Если да - отдаем напрямую (быстрее)
