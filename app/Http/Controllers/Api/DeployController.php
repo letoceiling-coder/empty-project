@@ -279,51 +279,37 @@ class DeployController extends Controller
                 }
             }
 
-            // КРИТИЧНО: Удаляем конфликтующие файлы ПОСЛЕ stash, но ПЕРЕД fetch
-            // Удаляем БЕЗ проверок - если файл существует и конфликтует, просто удаляем его
-            $conflictingFiles = [
-                'public/build/assets/sweetalert2.esm.all-BQxta0Da.js',
-            ];
+            // КРИТИЧНО: Очищаем все неотслеживаемые файлы ПЕРЕД fetch/reset
+            // Это должно решить проблему с конфликтующими файлами
+            Log::info('🧹 Очищаем все неотслеживаемые файлы перед обновлением...');
+            $cleanAllProcess = Process::path($this->basePath)
+                ->env($gitEnv)
+                ->run($gitBaseCmd . ' clean -fd 2>&1');
             
-            Log::info('🧹 Удаляем конфликтующие файлы напрямую через файловую систему (после stash, до fetch)...');
-            foreach ($conflictingFiles as $filePath) {
-                $fullPath = $this->basePath . '/' . $filePath;
-                if (file_exists($fullPath)) {
-                    // Удаляем файл напрямую - если он конфликтует, значит он не отслеживается git
-                    // или будет перезаписан из репозитория
-                    if (@unlink($fullPath)) {
-                        Log::info('✅ Удален конфликтующий файл: ' . $filePath);
-                    } else {
-                        Log::warning('⚠️ Не удалось удалить файл через unlink, пробуем rm: ' . $filePath);
-                        // Пробуем через rm команду
-                        $rmProcess = Process::path($this->basePath)
-                            ->run('rm -f ' . escapeshellarg($fullPath) . ' 2>&1');
-                        if ($rmProcess->successful()) {
-                            Log::info('✅ Файл удален через rm: ' . $filePath);
-                        } else {
-                            Log::error('❌ Не удалось удалить файл: ' . $filePath . ' - ' . $rmProcess->errorOutput());
-                        }
-                    }
-                } else {
-                    Log::info('ℹ️ Файл не существует: ' . $filePath);
-                }
+            if ($cleanAllProcess->successful()) {
+                Log::info('✅ Неотслеживаемые файлы очищены');
+            } else {
+                Log::warning('⚠️ Не удалось очистить неотслеживаемые файлы', [
+                    'output' => $cleanAllProcess->output(),
+                    'error' => $cleanAllProcess->errorOutput(),
+                ]);
             }
             
-            // Дополнительно: очищаем всю директорию public/build от неотслеживаемых файлов
-            $buildPath = $this->basePath . '/public/build';
-            if (is_dir($buildPath)) {
-                Log::info('🧹 Очищаем все неотслеживаемые файлы в public/build...');
-                $cleanProcess = Process::path($this->basePath)
-                    ->env($gitEnv)
-                    ->run($gitBaseCmd . ' clean -fd public/build 2>&1');
-                
-                if ($cleanProcess->successful()) {
-                    Log::info('✅ Неотслеживаемые файлы в public/build очищены');
+            // Дополнительно: удаляем конкретный конфликтующий файл напрямую
+            $conflictingFile = $this->basePath . '/public/build/assets/sweetalert2.esm.all-BQxta0Da.js';
+            if (file_exists($conflictingFile)) {
+                Log::info('🗑️ Удаляем конфликтующий файл напрямую: ' . basename($conflictingFile));
+                if (!@unlink($conflictingFile)) {
+                    // Пробуем через rm команду
+                    $rmProcess = Process::path($this->basePath)
+                        ->run('rm -f ' . escapeshellarg($conflictingFile) . ' 2>&1');
+                    if ($rmProcess->successful()) {
+                        Log::info('✅ Файл удален через rm');
+                    } else {
+                        Log::warning('⚠️ Не удалось удалить файл: ' . $rmProcess->errorOutput());
+                    }
                 } else {
-                    Log::warning('⚠️ Не удалось очистить неотслеживаемые файлы', [
-                        'output' => $cleanProcess->output(),
-                        'error' => $cleanProcess->errorOutput(),
-                    ]);
+                    Log::info('✅ Файл удален');
                 }
             }
 
@@ -360,58 +346,15 @@ class DeployController extends Controller
             $resetError = trim($process->errorOutput());
             $resetFailed = !$process->successful() && !empty($resetError);
 
-            if ($resetFailed) {
-                Log::warning('Git reset --hard не удался, очищаем конфликтующие файлы и пробуем git pull', [
+            if (!$process->successful()) {
+                Log::warning('Git reset --hard не удался, пробуем git pull', [
                     'error' => $process->errorOutput(),
                 ]);
 
-                // Очищаем все неотслеживаемые файлы, которые могут конфликтовать
-                Log::info('🧹 Очищаем все неотслеживаемые файлы...');
-                $cleanAllProcess = Process::path($this->basePath)
-                    ->env($gitEnv)
-                    ->run($gitBaseCmd . ' clean -fd 2>&1');
-                
-                if ($cleanAllProcess->successful()) {
-                    Log::info('✅ Неотслеживаемые файлы очищены');
-                } else {
-                    Log::warning('⚠️ Не удалось очистить неотслеживаемые файлы', [
-                        'output' => $cleanAllProcess->output(),
-                        'error' => $cleanAllProcess->errorOutput(),
-                    ]);
-                }
-                
-                // Дополнительно: удаляем конкретные конфликтующие файлы из public/build/assets
-                // Удаляем БЕЗ проверок - если файл существует, просто удаляем его
-                $conflictingFiles = [
-                    'public/build/assets/sweetalert2.esm.all-BQxta0Da.js',
-                ];
-                
-                Log::info('🗑️ Удаляем конфликтующие файлы перед git pull...');
-                foreach ($conflictingFiles as $filePath) {
-                    $fullPath = $this->basePath . '/' . $filePath;
-                    if (file_exists($fullPath)) {
-                        // Удаляем файл напрямую
-                        if (@unlink($fullPath)) {
-                            Log::info('✅ Удален конфликтующий файл: ' . $filePath);
-                        } else {
-                            Log::warning('⚠️ Не удалось удалить файл через unlink, пробуем rm: ' . $filePath);
-                            $rmProcess = Process::path($this->basePath)
-                                ->run('rm -f ' . escapeshellarg($fullPath) . ' 2>&1');
-                            if ($rmProcess->successful()) {
-                                Log::info('✅ Файл удален через rm: ' . $filePath);
-                            } else {
-                                Log::error('❌ Не удалось удалить файл: ' . $filePath);
-                            }
-                        }
-                    }
-                }
-
                 // Если reset не удался, пробуем обычный pull
-                // Но сначала еще раз убедимся, что конфликтующие файлы удалены
-                Log::info('🔄 Выполняем git pull после очистки...');
                 $process = Process::path($this->basePath)
                     ->env($gitEnv)
-                    ->run($gitBaseCmd . ' pull origin ' . escapeshellarg($branch) . ' --no-rebase 2>&1');
+                    ->run($gitBaseCmd . ' pull origin ' . escapeshellarg($branch) . ' --no-rebase --force 2>&1');
             } else {
                 // Reset успешен, но проверим, действительно ли код обновился
                 $afterResetCommit = $this->getCurrentCommitHash();
