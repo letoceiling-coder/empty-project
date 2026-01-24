@@ -121,12 +121,17 @@ class SupportService
             }
 
             $path = $file->store('support/attachments', 'public');
+            $url = Storage::disk('public')->url($path);
+            // Преобразуем HTTP в HTTPS для совместимости с CRM (HTTPS)
+            if (str_starts_with($url, 'http://')) {
+                $url = str_replace('http://', 'https://', $url);
+            }
             $attachments[] = [
                 'name' => $file->getClientOriginalName(),
                 'path' => $path,
                 'size' => $file->getSize(),
                 'mime_type' => $file->getMimeType(),
-                'url' => Storage::disk('public')->url($path),
+                'url' => $url,
             ];
         }
 
