@@ -139,6 +139,12 @@ class IntegrationController extends Controller
         try {
             DB::beginTransaction();
 
+            // Логируем входящие attachments для отладки
+            \Illuminate\Support\Facades\Log::info('Receiving notification with attachments', [
+                'attachments_count' => count($validated['attachments'] ?? []),
+                'attachments' => $validated['attachments'] ?? [],
+            ]);
+
             $notification = Notification::create([
                 'user_id' => $validated['user_id'],
                 'title' => $validated['title'],
@@ -150,6 +156,13 @@ class IntegrationController extends Controller
 
             DB::commit();
 
+            // Логируем сохраненные attachments
+            \Illuminate\Support\Facades\Log::info('Notification created', [
+                'notification_id' => $notification->id,
+                'attachments' => $notification->attachments,
+                'attachments_type' => gettype($notification->attachments),
+            ]);
+
             return response()->json([
                 'success' => true,
                 'message' => 'Notification received',
@@ -160,6 +173,7 @@ class IntegrationController extends Controller
 
             \Illuminate\Support\Facades\Log::error('Error processing notification from CRM', [
                 'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
                 'data' => $validated,
             ]);
 

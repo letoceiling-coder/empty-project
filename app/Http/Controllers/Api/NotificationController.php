@@ -42,6 +42,22 @@ class NotificationController extends Controller
         $perPage = $request->get('per_page', 20);
         $notifications = $this->notificationTool->getAllNotifications($request->user(), $filters, $perPage);
 
+        // Обрабатываем attachments для каждого уведомления
+        $notifications->getCollection()->transform(function ($notification) {
+            // Убеждаемся, что attachments это массив
+            if ($notification->attachments) {
+                if (is_string($notification->attachments)) {
+                    $notification->attachments = json_decode($notification->attachments, true) ?? [];
+                }
+                if (!is_array($notification->attachments)) {
+                    $notification->attachments = [];
+                }
+            } else {
+                $notification->attachments = [];
+            }
+            return $notification;
+        });
+
         return response()->json($notifications);
     }
 
