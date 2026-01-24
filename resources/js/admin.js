@@ -267,6 +267,12 @@ const routes = [
                 component: () => import('./pages/admin/Bots.vue'),
                 meta: { requiresAuth: true, requiresRole: ['admin'], title: 'Боты' },
             },
+            {
+                path: 'bots/create',
+                name: 'admin.bots.create',
+                component: () => import('./pages/admin/BotCreate.vue'),
+                meta: { requiresAuth: true, requiresRole: ['admin'], title: 'Добавить бота', parent: 'admin.bots' },
+            },
         ],
     },
 ];

@@ -1,4 +1,4 @@
-import{_ as e,c as s,a as i,F as g,p as a,o as r,n as d,t as p}from"./admin-Blcm3GSB.js";const c={name:"Documentation",data(){return{activeSection:"overview",sections:[{id:"overview",title:"Обзор системы"},{id:"api",title:"API Endpoints"},{id:"admin",title:"Админ-панель"},{id:"deployment",title:"Деплой"}],documentation:{overview:`
+import{_ as e,c as s,a as i,F as g,p as a,o as r,n as d,t as p}from"./admin-C3r06SiP.js";const c={name:"Documentation",data(){return{activeSection:"overview",sections:[{id:"overview",title:"Обзор системы"},{id:"api",title:"API Endpoints"},{id:"admin",title:"Админ-панель"},{id:"deployment",title:"Деплой"}],documentation:{overview:`
                     <h2>Обзор системы</h2>
                     <p>Backend система для Telegram Mini App приложений на базе Laravel 11.</p>
 

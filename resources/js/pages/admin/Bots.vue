@@ -6,7 +6,7 @@
                 <p class="text-muted-foreground mt-1">Управление Telegram ботами</p>
             </div>
             <button
-                @click="showCreateModal = true"
+                @click="$router.push({ name: 'admin.bots.create' })"
                 class="h-11 px-6 bg-accent/10 backdrop-blur-xl text-accent border border-accent/40 hover:bg-accent/20 rounded-2xl shadow-lg shadow-accent/10 inline-flex items-center justify-center gap-2"
             >
                 <span>+</span>
@@ -103,12 +103,12 @@
             <p class="text-muted-foreground">Боты не найдены. Добавьте первого бота.</p>
         </div>
 
-        <!-- Create/Edit Modal -->
-        <div v-if="showCreateModal || showEditModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <!-- Edit Modal -->
+        <div v-if="showEditModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
             <div class="bg-background border border-border rounded-lg shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
                 <div class="sticky top-0 bg-background border-b border-border p-6">
                     <h3 class="text-lg font-semibold">
-                        {{ showEditModal ? 'Редактировать бота' : 'Добавить бота' }}
+                        Редактировать бота
                     </h3>
                 </div>
                 <form @submit.prevent="saveBot" class="p-6 space-y-4">
@@ -153,7 +153,7 @@
                             <span class="text-sm">Бот активен</span>
                         </label>
                     </div>
-                    <div v-if="showEditModal" class="space-y-4">
+                    <div class="space-y-4">
                         <div>
                             <label class="text-sm font-medium mb-2 block">Настройки Webhook</label>
                             <div class="space-y-3">
@@ -251,17 +251,18 @@
 
 <script>
 import { ref, onMounted, computed } from 'vue'
-import { apiGet, apiPost, apiPut, apiDelete } from '../../utils/api'
+import { useRouter } from 'vue-router'
+import { apiGet, apiPut, apiDelete } from '../../utils/api'
 import Swal from 'sweetalert2'
 
 export default {
     name: 'Bots',
     setup() {
+        const router = useRouter()
         const loading = ref(false)
         const saving = ref(false)
         const error = ref(null)
         const bots = ref([])
-        const showCreateModal = ref(false)
         const showEditModal = ref(false)
         const checkingWebhook = ref(null)
         const registeringWebhook = ref(null)
@@ -398,20 +399,13 @@ export default {
                     botData.webhook.secret_token = form.value.webhook_secret_token.trim()
                 }
 
-                if (showEditModal.value) {
-                    const settings = {
-                        ...form.value.settings,
-                        webhook: botData.webhook
-                    }
-                    botData.settings = settings
+                const settings = {
+                    ...form.value.settings,
+                    webhook: botData.webhook
                 }
+                botData.settings = settings
 
-                let response
-                if (showEditModal.value) {
-                    response = await apiPut(`/bots/${form.value.id}`, botData)
-                } else {
-                    response = await apiPost('/bots', botData)
-                }
+                const response = await apiPut(`/bots/${form.value.id}`, botData)
 
                 if (!response.ok) {
                     const errorData = await response.json().catch(() => ({}))
@@ -419,7 +413,7 @@ export default {
                 }
 
                 await Swal.fire({
-                    title: showEditModal.value ? 'Бот обновлен' : 'Бот создан',
+                    title: 'Бот обновлен',
                     icon: 'success',
                     timer: 2000,
                     showConfirmButton: false,
@@ -495,7 +489,6 @@ export default {
         }
 
         const closeModal = () => {
-            showCreateModal.value = false
             showEditModal.value = false
             form.value = {
                 id: null,
@@ -519,7 +512,6 @@ export default {
             saving,
             error,
             bots,
-            showCreateModal,
             showEditModal,
             form,
             settingsJson,
