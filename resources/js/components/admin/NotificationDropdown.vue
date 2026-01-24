@@ -34,7 +34,7 @@
                     <div
                         v-for="notification in notifications"
                         :key="notification.id"
-                        @click="markAsRead(notification.id)"
+                        @click="handleNotificationClick(notification.id)"
                         :class="[
                             'p-4 hover:bg-accent/10 cursor-pointer transition-colors',
                             !notification.read ? 'bg-accent/5 border-l-2 border-accent' : ''
@@ -82,12 +82,14 @@
 <script>
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useStore } from 'vuex';
+import { useRouter } from 'vue-router';
 import axios from 'axios';
 
 export default {
     name: 'NotificationDropdown',
     setup() {
         const store = useStore();
+        const router = useRouter();
         const isOpen = ref(false);
         // Фильтруем только непрочитанные уведомления
         const notifications = computed(() => {
@@ -121,6 +123,15 @@ export default {
             } catch (error) {
                 console.error('Error marking notification as read:', error);
             }
+        };
+
+        const handleNotificationClick = async (id) => {
+            // Помечаем как прочитанное
+            await markAsRead(id);
+            // Закрываем dropdown
+            isOpen.value = false;
+            // Переходим на страницу уведомлений
+            router.push('/admin/notifications');
         };
 
         const fetchUnreadCount = async () => {
@@ -182,6 +193,7 @@ export default {
             unreadCount,
             toggleDropdown,
             markAsRead,
+            handleNotificationClick,
             formatDate,
         };
     },
