@@ -111,9 +111,8 @@
                                             class="block"
                                         >
                                             <img
-                                                :src="getImageUrl(attachment.url)"
+                                                :src="attachment.url"
                                                 :alt="attachment.name || 'Изображение'"
-                                                :data-original-url="attachment.url"
                                                 class="max-w-xs max-h-48 rounded-lg border border-border hover:opacity-90 transition-opacity cursor-pointer"
                                                 @error="handleImageError"
                                                 @load="handleImageLoad"
@@ -508,11 +507,21 @@ export default {
         }
 
         const handleImageError = (event) => {
+            const originalUrl = event.target.src
             console.error('Image load error:', {
-                src: event.target.src,
-                url: event.target.getAttribute('data-original-url') || event.target.src
+                src: originalUrl,
+                error: 'Failed to load image'
             })
-            // Если изображение не загрузилось, заменяем на placeholder
+            
+            // Пробуем использовать прокси как fallback
+            if (originalUrl.startsWith('https://') && !originalUrl.includes('/api/image-proxy')) {
+                const proxyUrl = `/api/image-proxy?url=${encodeURIComponent(originalUrl)}`
+                console.log('Trying proxy URL:', proxyUrl)
+                event.target.src = proxyUrl
+                return
+            }
+            
+            // Если прокси тоже не помог, показываем placeholder
             event.target.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgZmlsbD0iI2VlZSIvPjx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMTQiIGZpbGw9IiM5OTkiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGR5PSIuM2VtIj7QndC+0LLRi9C5INC40L3QuNGG0LjQsNC70LjQt9Cw0LXRgtGB0Y88L3RleHQ+PC9zdmc+'
             event.target.alt = 'Изображение не загружено'
         }
@@ -521,16 +530,6 @@ export default {
             console.log('Image loaded successfully:', event.target.src)
         }
         
-        const getImageUrl = (url) => {
-            if (!url) return ''
-            
-            // Если URL с HTTPS и мы на HTTP, используем прокси
-            if (url.startsWith('https://') && window.location.protocol === 'http:') {
-                return `/api/image-proxy?url=${encodeURIComponent(url)}`
-            }
-            
-            return url
-        }
 
         onMounted(() => {
             fetchNotifications(1)
@@ -552,7 +551,6 @@ export default {
             isImage,
             handleImageError,
             handleImageLoad,
-            getImageUrl,
             getTypeLabel,
             getTypeClass,
             getPageNumbers
