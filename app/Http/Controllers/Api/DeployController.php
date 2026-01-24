@@ -279,6 +279,25 @@ class DeployController extends Controller
                 }
             }
 
+            // Очищаем неотслеживаемые файлы в public/build, которые могут конфликтовать
+            // Это автогенерируемые файлы, их можно безопасно удалить
+            $buildPath = $this->basePath . '/public/build';
+            if (is_dir($buildPath)) {
+                Log::info('🧹 Очищаем неотслеживаемые файлы в public/build...');
+                $cleanProcess = Process::path($this->basePath)
+                    ->env($gitEnv)
+                    ->run($gitBaseCmd . ' clean -fd public/build 2>&1');
+                
+                if ($cleanProcess->successful()) {
+                    Log::info('✅ Неотслеживаемые файлы в public/build очищены');
+                } else {
+                    Log::warning('⚠️ Не удалось очистить неотслеживаемые файлы', [
+                        'output' => $cleanProcess->output(),
+                        'error' => $cleanProcess->errorOutput(),
+                    ]);
+                }
+            }
+
             // Получаем текущий commit перед обновлением
             $beforeCommit = $this->getCurrentCommitHash();
             Log::info("📦 Commit до обновления: " . ($beforeCommit ?: 'не определен'));
@@ -306,9 +325,24 @@ class DeployController extends Controller
                 ->run($gitBaseCmd . ' reset --hard origin/' . escapeshellarg($branch) . ' 2>&1');
 
             if (!$process->successful()) {
-                Log::warning('Git reset --hard не удался, пробуем git pull', [
+                Log::warning('Git reset --hard не удался, очищаем конфликтующие файлы и пробуем git pull', [
                     'error' => $process->errorOutput(),
                 ]);
+
+                // Очищаем все неотслеживаемые файлы, которые могут конфликтовать
+                Log::info('🧹 Очищаем все неотслеживаемые файлы...');
+                $cleanAllProcess = Process::path($this->basePath)
+                    ->env($gitEnv)
+                    ->run($gitBaseCmd . ' clean -fd 2>&1');
+                
+                if ($cleanAllProcess->successful()) {
+                    Log::info('✅ Неотслеживаемые файлы очищены');
+                } else {
+                    Log::warning('⚠️ Не удалось очистить неотслеживаемые файлы', [
+                        'output' => $cleanAllProcess->output(),
+                        'error' => $cleanAllProcess->errorOutput(),
+                    ]);
+                }
 
                 // Если reset не удался, пробуем обычный pull
                 $process = Process::path($this->basePath)
