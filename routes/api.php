@@ -107,6 +107,7 @@ Route::middleware('auth:sanctum')->group(function () {
 Route::middleware('crm.integration.token')->prefix('integration')->group(function () {
     Route::post('/messages', [\App\Http\Controllers\Api\IntegrationController::class, 'receiveMessage']);
     Route::post('/status', [\App\Http\Controllers\Api\IntegrationController::class, 'receiveStatusChange']);
+    Route::post('/notifications', [\App\Http\Controllers\Api\IntegrationController::class, 'receiveNotification']);
 });
 
 // Legacy webhooks (deprecated, use /api/integration/*)

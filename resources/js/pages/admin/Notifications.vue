@@ -93,7 +93,31 @@
                             </span>
                         </div>
                         <p class="text-sm text-muted-foreground mb-2">{{ notification.message }}</p>
-                        <div class="flex items-center gap-4 text-xs text-muted-foreground">
+                        
+                        <!-- Вложения -->
+                        <div v-if="notification.attachments && notification.attachments.length > 0" class="mt-3 space-y-2">
+                            <div class="text-xs font-semibold text-muted-foreground mb-1">Вложения:</div>
+                            <div class="flex flex-wrap gap-2">
+                                <a
+                                    v-for="(attachment, index) in notification.attachments"
+                                    :key="index"
+                                    :href="attachment.url"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="inline-flex items-center gap-2 px-3 py-1.5 bg-accent/10 hover:bg-accent/20 border border-accent/30 rounded-lg text-sm text-foreground transition-colors"
+                                >
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
+                                    </svg>
+                                    <span>{{ attachment.name || 'Файл' }}</span>
+                                    <span v-if="attachment.size" class="text-xs text-muted-foreground">
+                                        ({{ formatFileSize(attachment.size) }})
+                                    </span>
+                                </a>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-center gap-4 text-xs text-muted-foreground mt-2">
                             <span>{{ formatDate(notification.created_at) }}</span>
                             <span v-if="notification.read_at">
                                 Прочитано: {{ formatDate(notification.read_at) }}
@@ -403,6 +427,14 @@ export default {
             return pages
         }
 
+        const formatFileSize = (bytes) => {
+            if (!bytes) return '0 B'
+            const k = 1024
+            const sizes = ['B', 'KB', 'MB', 'GB']
+            const i = Math.floor(Math.log(bytes) / Math.log(k))
+            return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i]
+        }
+
         onMounted(() => {
             fetchNotifications(1)
         })
@@ -419,6 +451,7 @@ export default {
             markAsRead,
             deleteNotification,
             formatDate,
+            formatFileSize,
             getTypeLabel,
             getTypeClass,
             getPageNumbers

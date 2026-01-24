@@ -50,6 +50,23 @@
                                     ></span>
                                 </div>
                                 <p class="text-sm text-muted-foreground mb-2">{{ notification.message }}</p>
+                                
+                                <!-- Вложения в dropdown -->
+                                <div v-if="notification.attachments && notification.attachments.length > 0" class="mt-2">
+                                    <div class="flex flex-wrap gap-1">
+                                        <span
+                                            v-for="(attachment, index) in notification.attachments"
+                                            :key="index"
+                                            class="inline-flex items-center gap-1 px-2 py-0.5 bg-accent/20 text-xs text-foreground rounded"
+                                        >
+                                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
+                                            </svg>
+                                            {{ attachment.name || 'Файл' }}
+                                        </span>
+                                    </div>
+                                </div>
+                                
                                 <span class="text-xs text-muted-foreground">
                                     {{ notification.created_at_human || formatDate(notification.created_at) }}
                                 </span>

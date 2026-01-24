@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Notification;
 use App\Models\SupportMessage;
 use App\Models\SupportTicket;
 use App\Services\SupportLogger;
@@ -117,6 +118,54 @@ class IntegrationController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Error updating status',
+            ], 500);
+        }
+    }
+
+    /**
+     * Получить уведомление от CRM
+     * POST /api/integration/notifications
+     */
+    public function receiveNotification(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'user_id' => 'required|integer|exists:users,id',
+            'title' => 'required|string|max:255',
+            'message' => 'required|string',
+            'type' => 'nullable|string|in:info,success,warning,error',
+            'attachments' => 'nullable|array',
+        ]);
+
+        try {
+            DB::beginTransaction();
+
+            $notification = Notification::create([
+                'user_id' => $validated['user_id'],
+                'title' => $validated['title'],
+                'message' => $validated['message'],
+                'type' => $validated['type'] ?? 'info',
+                'attachments' => $validated['attachments'] ?? null,
+                'read' => false,
+            ]);
+
+            DB::commit();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Notification received',
+                'data' => $notification,
+            ], 201);
+        } catch (\Exception $e) {
+            DB::rollBack();
+
+            \Illuminate\Support\Facades\Log::error('Error processing notification from CRM', [
+                'error' => $e->getMessage(),
+                'data' => $validated,
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Error processing notification',
             ], 500);
         }
     }

@@ -14,6 +14,7 @@ class Notification extends Model
         'type',
         'read',
         'read_at',
+        'attachments',
     ];
 
     protected $casts = [
@@ -21,6 +22,7 @@ class Notification extends Model
         'read_at' => 'datetime',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
+        'attachments' => 'array',
     ];
 
     /**
