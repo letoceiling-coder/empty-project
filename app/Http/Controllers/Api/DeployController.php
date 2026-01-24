@@ -296,6 +296,14 @@ class DeployController extends Controller
                         'error' => $cleanProcess->errorOutput(),
                     ]);
                 }
+                
+                // Дополнительно: удаляем конкретные конфликтующие файлы напрямую
+                // Это более надежный способ для файлов, которые git clean может пропустить
+                $conflictingFile = $buildPath . '/assets/sweetalert2.esm.all-BQxta0Da.js';
+                if (file_exists($conflictingFile) && !is_file($this->basePath . '/.git/' . ltrim($conflictingFile, $this->basePath . '/'))) {
+                    Log::info('🗑️ Удаляем конфликтующий файл напрямую: ' . basename($conflictingFile));
+                    @unlink($conflictingFile);
+                }
             }
 
             // Получаем текущий commit перед обновлением
@@ -324,7 +332,13 @@ class DeployController extends Controller
                 ->env($gitEnv)
                 ->run($gitBaseCmd . ' reset --hard origin/' . escapeshellarg($branch) . ' 2>&1');
 
-            if (!$process->successful()) {
+            // Проверяем, действительно ли reset не удался
+            // Иногда reset может вернуть не-успешный статус, но на самом деле выполниться
+            $resetOutput = trim($process->output());
+            $resetError = trim($process->errorOutput());
+            $resetFailed = !$process->successful() && !empty($resetError);
+
+            if ($resetFailed) {
                 Log::warning('Git reset --hard не удался, очищаем конфликтующие файлы и пробуем git pull', [
                     'error' => $process->errorOutput(),
                 ]);
@@ -343,11 +357,75 @@ class DeployController extends Controller
                         'error' => $cleanAllProcess->errorOutput(),
                     ]);
                 }
+                
+                // Дополнительно: удаляем конкретные конфликтующие файлы из public/build/assets
+                // Это более надежный способ - удаляем файлы напрямую через файловую систему
+                $assetsPath = $this->basePath . '/public/build/assets';
+                if (is_dir($assetsPath)) {
+                    Log::info('🗑️ Удаляем конфликтующие файлы из public/build/assets...');
+                    $conflictingFiles = [
+                        'sweetalert2.esm.all-BQxta0Da.js',
+                    ];
+                    foreach ($conflictingFiles as $file) {
+                        $filePath = $assetsPath . '/' . $file;
+                        if (file_exists($filePath)) {
+                            // Проверяем, что файл не отслеживается git (не в индексе)
+                            $checkProcess = Process::path($this->basePath)
+                                ->env($gitEnv)
+                                ->run($gitBaseCmd . ' ls-files --error-unmatch public/build/assets/' . escapeshellarg($file) . ' 2>&1');
+                            
+                            // Если команда не успешна, значит файл не отслеживается git
+                            // Удаляем его напрямую
+                            if (!$checkProcess->successful() || empty(trim($checkProcess->output()))) {
+                                if (@unlink($filePath)) {
+                                    Log::info('✅ Удален конфликтующий файл: ' . $file);
+                                } else {
+                                    Log::warning('⚠️ Не удалось удалить файл: ' . $file);
+                                }
+                            } else {
+                                Log::info('ℹ️ Файл отслеживается git, пропускаем: ' . $file);
+                            }
+                        }
+                    }
+                }
 
                 // Если reset не удался, пробуем обычный pull
+                // Но сначала еще раз убедимся, что конфликтующие файлы удалены
+                Log::info('🔄 Выполняем git pull после очистки...');
                 $process = Process::path($this->basePath)
                     ->env($gitEnv)
-                    ->run($gitBaseCmd . ' pull origin ' . escapeshellarg($branch) . ' --no-rebase --force 2>&1');
+                    ->run($gitBaseCmd . ' pull origin ' . escapeshellarg($branch) . ' --no-rebase 2>&1');
+            } else {
+                // Reset успешен, но проверим, действительно ли код обновился
+                $afterResetCommit = $this->getCurrentCommitHash();
+                if ($beforeCommit && $afterResetCommit && $beforeCommit === $afterResetCommit) {
+                    // Commit не изменился, возможно нужно сделать pull
+                    Log::info('ℹ️ Reset выполнен, но commit не изменился, проверяем наличие обновлений...');
+                    $checkProcess = Process::path($this->basePath)
+                        ->env($gitEnv)
+                        ->run($gitBaseCmd . ' rev-list --count HEAD..origin/' . escapeshellarg($branch) . ' 2>&1');
+                    
+                    $commitsBehind = (int)trim($checkProcess->output());
+                    if ($commitsBehind > 0) {
+                        Log::info("📥 Обнаружено {$commitsBehind} новых коммитов, выполняем pull...");
+                        
+                        // Очищаем конфликтующие файлы перед pull
+                        $cleanBeforePull = Process::path($this->basePath)
+                            ->env($gitEnv)
+                            ->run($gitBaseCmd . ' clean -fd public/build 2>&1');
+                        
+                        // Удаляем конкретный конфликтующий файл
+                        $conflictingFile = $this->basePath . '/public/build/assets/sweetalert2.esm.all-BQxta0Da.js';
+                        if (file_exists($conflictingFile)) {
+                            @unlink($conflictingFile);
+                            Log::info('✅ Удален конфликтующий файл перед pull');
+                        }
+                        
+                        $process = Process::path($this->basePath)
+                            ->env($gitEnv)
+                            ->run($gitBaseCmd . ' pull origin ' . escapeshellarg($branch) . ' --no-rebase 2>&1');
+                    }
+                }
             }
 
             // 3. Получаем новый commit после обновления
