@@ -165,6 +165,7 @@ class NotificationTool
                 'message' => $notification->message,
                 'type' => $notification->type,
                 'read' => $notification->read,
+                'attachments' => $notification->attachments ?? [],
                 'created_at' => $notification->created_at->toDateTimeString(),
                 'created_at_human' => $notification->created_at->diffForHumans(),
             ];

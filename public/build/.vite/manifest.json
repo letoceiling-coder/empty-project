@@ -19,7 +19,7 @@
     "name": "sweetalert2.esm.all"
   },
   "resources/css/app.css": {
-    "file": "assets/app.Bk91wI6g.css",
+    "file": "assets/app.D6pbq9ap.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -28,7 +28,7 @@
     ]
   },
   "resources/js/admin.js": {
-    "file": "assets/admin.DwUYp-zM.js",
+    "file": "assets/admin.a0xTInbj.js",
     "name": "admin",
     "src": "resources/js/admin.js",
     "isEntry": true,
@@ -67,7 +67,7 @@
     ]
   },
   "resources/js/layouts/AdminLayout.vue": {
-    "file": "assets/AdminLayout.Bp9nABCE.js",
+    "file": "assets/AdminLayout.BVLeo6t9.js",
     "name": "AdminLayout",
     "src": "resources/js/layouts/AdminLayout.vue",
     "isDynamicEntry": true,
@@ -77,7 +77,7 @@
     ]
   },
   "resources/js/pages/admin/BotCreate.vue": {
-    "file": "assets/BotCreate.CNSMWZYC.js",
+    "file": "assets/BotCreate.CEBU_d7u.js",
     "name": "BotCreate",
     "src": "resources/js/pages/admin/BotCreate.vue",
     "isDynamicEntry": true,
@@ -89,7 +89,7 @@
     ]
   },
   "resources/js/pages/admin/Bots.vue": {
-    "file": "assets/Bots.DD5sGyXV.js",
+    "file": "assets/Bots.CDSTOs-X.js",
     "name": "Bots",
     "src": "resources/js/pages/admin/Bots.vue",
     "isDynamicEntry": true,
@@ -139,7 +139,7 @@
     ]
   },
   "resources/js/pages/admin/Notifications.vue": {
-    "file": "assets/Notifications.BGkMqCoZ.js",
+    "file": "assets/Notifications.BrzS_wWJ.js",
     "name": "Notifications",
     "src": "resources/js/pages/admin/Notifications.vue",
     "isDynamicEntry": true,
@@ -172,7 +172,7 @@
     ]
   },
   "resources/js/pages/admin/Support.vue": {
-    "file": "assets/Support.4nP9zzoe.js",
+    "file": "assets/Support.ByRmavOt.js",
     "name": "Support",
     "src": "resources/js/pages/admin/Support.vue",
     "isDynamicEntry": true,
@@ -184,7 +184,7 @@
     ]
   },
   "resources/js/pages/admin/SupportTicket.vue": {
-    "file": "assets/SupportTicket.CCDCEURb.js",
+    "file": "assets/SupportTicket.Dn6dcW0D.js",
     "name": "SupportTicket",
     "src": "resources/js/pages/admin/SupportTicket.vue",
     "isDynamicEntry": true,
@@ -196,7 +196,7 @@
     ]
   },
   "resources/js/pages/admin/Users.vue": {
-    "file": "assets/Users.CHpkPmCN.js",
+    "file": "assets/Users.BOjsWGwE.js",
     "name": "Users",
     "src": "resources/js/pages/admin/Users.vue",
     "isDynamicEntry": true,
@@ -217,7 +217,7 @@
     ]
   },
   "resources/js/pages/auth/Login.vue": {
-    "file": "assets/Login.D3s49F4Y.js",
+    "file": "assets/Login.CkbNIUkj.js",
     "name": "Login",
     "src": "resources/js/pages/auth/Login.vue",
     "isDynamicEntry": true,
@@ -227,7 +227,7 @@
     ]
   },
   "resources/js/pages/auth/Register.vue": {
-    "file": "assets/Register.Bi_mnRNs.js",
+    "file": "assets/Register.CKwb8jI2.js",
     "name": "Register",
     "src": "resources/js/pages/auth/Register.vue",
     "isDynamicEntry": true,
@@ -237,7 +237,7 @@
     ]
   },
   "resources/js/pages/auth/ResetPassword.vue": {
-    "file": "assets/ResetPassword.904yiHY_.js",
+    "file": "assets/ResetPassword.DwpBF_7-.js",
     "name": "ResetPassword",
     "src": "resources/js/pages/auth/ResetPassword.vue",
     "isDynamicEntry": true,

@@ -95,25 +95,51 @@
                         <p class="text-sm text-muted-foreground mb-2">{{ notification.message }}</p>
                         
                         <!-- Вложения -->
-                        <div v-if="notification.attachments && notification.attachments.length > 0" class="mt-3 space-y-2">
+                        <div v-if="notification.attachments && Array.isArray(notification.attachments) && notification.attachments.length > 0" class="mt-3 space-y-2">
                             <div class="text-xs font-semibold text-muted-foreground mb-1">Вложения:</div>
                             <div class="flex flex-wrap gap-2">
-                                <a
-                                    v-for="(attachment, index) in notification.attachments"
-                                    :key="index"
-                                    :href="attachment.url"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    class="inline-flex items-center gap-2 px-3 py-1.5 bg-accent/10 hover:bg-accent/20 border border-accent/30 rounded-lg text-sm text-foreground transition-colors"
-                                >
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
-                                    </svg>
-                                    <span>{{ attachment.name || 'Файл' }}</span>
-                                    <span v-if="attachment.size" class="text-xs text-muted-foreground">
-                                        ({{ formatFileSize(attachment.size) }})
-                                    </span>
-                                </a>
+                                <template v-for="(attachment, index) in notification.attachments" :key="index">
+                                    <!-- Изображения -->
+                                    <div
+                                        v-if="isImage(attachment)"
+                                        class="relative group"
+                                    >
+                                        <a
+                                            :href="attachment.url"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            class="block"
+                                        >
+                                            <img
+                                                :src="attachment.url"
+                                                :alt="attachment.name || 'Изображение'"
+                                                class="max-w-xs max-h-48 rounded-lg border border-border hover:opacity-90 transition-opacity cursor-pointer"
+                                                @error="handleImageError"
+                                                crossorigin="anonymous"
+                                            />
+                                        </a>
+                                        <div class="absolute bottom-0 left-0 right-0 bg-black/60 text-white text-xs p-1 rounded-b-lg opacity-0 group-hover:opacity-100 transition-opacity">
+                                            {{ attachment.name || 'Изображение' }}
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Обычные файлы -->
+                                    <a
+                                        v-else
+                                        :href="attachment.url"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        class="inline-flex items-center gap-2 px-3 py-1.5 bg-accent/10 hover:bg-accent/20 border border-accent/30 rounded-lg text-sm text-foreground transition-colors"
+                                    >
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
+                                        </svg>
+                                        <span>{{ attachment.name || 'Файл' }}</span>
+                                        <span v-if="attachment.size" class="text-xs text-muted-foreground">
+                                            ({{ formatFileSize(attachment.size) }})
+                                        </span>
+                                    </a>
+                                </template>
                             </div>
                         </div>
                         
@@ -255,7 +281,32 @@ export default {
 
                 const data = await response.json()
                 
-                notifications.value = data.data || []
+                // Обрабатываем notifications и attachments
+                let notificationsData = data.data || []
+                
+                // Обрабатываем attachments - убеждаемся, что это массив
+                notificationsData = notificationsData.map(notification => {
+                    if (notification.attachments) {
+                        // Если attachments это строка, парсим JSON
+                        if (typeof notification.attachments === 'string') {
+                            try {
+                                notification.attachments = JSON.parse(notification.attachments)
+                            } catch (e) {
+                                console.warn('Failed to parse attachments:', e)
+                                notification.attachments = []
+                            }
+                        }
+                        // Убеждаемся, что это массив
+                        if (!Array.isArray(notification.attachments)) {
+                            notification.attachments = []
+                        }
+                    } else {
+                        notification.attachments = []
+                    }
+                    return notification
+                })
+                
+                notifications.value = notificationsData
                 pagination.value = {
                     current_page: data.current_page || 1,
                     last_page: data.last_page || 1,
@@ -435,6 +486,31 @@ export default {
             return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i]
         }
 
+        const isImage = (attachment) => {
+            if (!attachment) return false
+            const mimeType = attachment.mime_type || ''
+            const url = attachment.url || ''
+            const name = attachment.name || ''
+            
+            // Проверяем по MIME типу
+            if (mimeType.startsWith('image/')) {
+                return true
+            }
+            
+            // Проверяем по расширению файла
+            const imageExtensions = ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.svg', '.bmp']
+            const lowerName = name.toLowerCase()
+            const lowerUrl = url.toLowerCase()
+            
+            return imageExtensions.some(ext => lowerName.endsWith(ext) || lowerUrl.endsWith(ext))
+        }
+
+        const handleImageError = (event) => {
+            // Если изображение не загрузилось, заменяем на placeholder
+            event.target.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgZmlsbD0iI2VlZSIvPjx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMTQiIGZpbGw9IiM5OTkiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGR5PSIuM2VtIj7QndC+0LLRi9C5INC40L3QuNGG0LjQsNC70LjQt9Cw0LXRgtGB0Y88L3RleHQ+PC9zdmc+'
+            event.target.alt = 'Изображение не загружено'
+        }
+
         onMounted(() => {
             fetchNotifications(1)
         })
@@ -452,6 +528,8 @@ export default {
             deleteNotification,
             formatDate,
             formatFileSize,
+            isImage,
+            handleImageError,
             getTypeLabel,
             getTypeClass,
             getPageNumbers
