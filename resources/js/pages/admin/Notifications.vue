@@ -520,6 +520,17 @@ export default {
         const handleImageLoad = (event) => {
             console.log('Image loaded successfully:', event.target.src)
         }
+        
+        const getImageUrl = (url) => {
+            if (!url) return ''
+            
+            // Если URL с HTTPS и мы на HTTP, используем прокси
+            if (url.startsWith('https://') && window.location.protocol === 'http:') {
+                return `/api/image-proxy?url=${encodeURIComponent(url)}`
+            }
+            
+            return url
+        }
 
         onMounted(() => {
             fetchNotifications(1)
