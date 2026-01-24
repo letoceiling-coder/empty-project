@@ -1,4 +1,4 @@
-import{_ as e,l as s,m as i,F as g,x as a,o as r,J as d,y as p}from"./_plugin-vue_export-helper-DZW2eDz9.js";const c={name:"Documentation",data(){return{activeSection:"overview",sections:[{id:"overview",title:"Обзор системы"},{id:"api",title:"API Endpoints"},{id:"admin",title:"Админ-панель"},{id:"deployment",title:"Деплой"}],documentation:{overview:`
+import{_ as e,l as s,m as i,F as g,t as a,o as r,J as d,x as p}from"./_plugin-vue_export-helper-JnjNpsxe.js";const c={name:"Documentation",data(){return{activeSection:"overview",sections:[{id:"overview",title:"Обзор системы"},{id:"api",title:"API Endpoints"},{id:"admin",title:"Админ-панель"},{id:"deployment",title:"Деплой"}],documentation:{overview:`
                     <h2>Обзор системы</h2>
                     <p>Backend система для Telegram Mini App приложений на базе Laravel 11.</p>
 
