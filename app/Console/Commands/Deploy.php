@@ -485,7 +485,76 @@ class Deploy extends Command
         
         // Определяем текущую ветку
         $branchProcess = Process::run('git rev-parse --abbrev-ref HEAD');
-        $branch = trim($branchProcess->output()) ?: 'main';
+        $branch = trim($branchProcess->output());
+        
+        // Проверяем, не находимся ли мы в detached HEAD состоянии
+        if ($branch === 'HEAD') {
+            $this->line('  ⚠️  Обнаружено состояние detached HEAD');
+            
+            // Пытаемся найти удаленную ветку main или master
+            $remoteBranchesProcess = Process::run('git branch -r');
+            $remoteBranches = $remoteBranchesProcess->output();
+            $mainBranch = null;
+            
+            if (str_contains($remoteBranches, 'origin/main')) {
+                $mainBranch = 'main';
+            } elseif (str_contains($remoteBranches, 'origin/master')) {
+                $mainBranch = 'master';
+            }
+            
+            if ($mainBranch) {
+                $branch = $mainBranch;
+                $this->line("  🔄 Переключение на ветку: {$branch}");
+                if (!$dryRun) {
+                    // Пытаемся переключиться на существующую ветку или создать новую
+                    $checkoutProcess = Process::run("git checkout -b {$branch} origin/{$branch} 2>&1");
+                    if (!$checkoutProcess->successful()) {
+                        // Если не удалось, пробуем просто создать локальную ветку
+                        $createProcess = Process::run("git checkout -b {$branch}");
+                        if (!$createProcess->successful()) {
+                            throw new \Exception("Не удалось переключиться на ветку {$branch}:\n" . $checkoutProcess->errorOutput());
+                        }
+                    }
+                }
+            } else {
+                // Пробуем найти локальную ветку main или master
+                $localBranchesProcess = Process::run('git branch');
+                $localBranches = $localBranchesProcess->output();
+                $localBranch = null;
+                
+                if (preg_match('/\bmain\b/', $localBranches)) {
+                    $localBranch = 'main';
+                } elseif (preg_match('/\bmaster\b/', $localBranches)) {
+                    $localBranch = 'master';
+                }
+                
+                if ($localBranch) {
+                    $branch = $localBranch;
+                    $this->line("  🔄 Переключение на локальную ветку: {$branch}");
+                    if (!$dryRun) {
+                        $switchProcess = Process::run("git checkout {$branch}");
+                        if (!$switchProcess->successful()) {
+                            throw new \Exception("Не удалось переключиться на ветку {$branch}:\n" . $switchProcess->errorOutput());
+                        }
+                    }
+                } else {
+                    // Создаем новую ветку main
+                    $branch = 'main';
+                    $this->line("  ➕ Создание новой ветки: {$branch}");
+                    if (!$dryRun) {
+                        $createBranchProcess = Process::run("git checkout -b {$branch}");
+                        if (!$createBranchProcess->successful()) {
+                            throw new \Exception("Не удалось создать ветку {$branch}:\n" . $createBranchProcess->errorOutput());
+                        }
+                    }
+                }
+            }
+        }
+        
+        // Если ветка все еще не определена, используем main по умолчанию
+        if (empty($branch) || $branch === 'HEAD') {
+            $branch = 'main';
+        }
         
         $forcePush = $this->option('force');
         
@@ -495,13 +564,14 @@ class Deploy extends Command
         }
         
         if ($dryRun) {
-            $pushCommand = $forcePush ? "git push --force origin {$branch}" : "git push origin {$branch}";
+            $pushCommand = $forcePush ? "git push --force origin {$branch}" : "git push -u origin {$branch}";
             $this->line("  [DRY-RUN] Выполнение: {$pushCommand}");
             return;
         }
 
         // Увеличиваем таймаут для git push (большие файлы могут требовать больше времени)
-        $pushCommand = $forcePush ? "git push --force origin {$branch}" : "git push origin {$branch}";
+        // Всегда используем -u для установки upstream при первом push
+        $pushCommand = $forcePush ? "git push --force -u origin {$branch}" : "git push -u origin {$branch}";
         $process = Process::timeout(300) // 5 минут
             ->run($pushCommand);
 
